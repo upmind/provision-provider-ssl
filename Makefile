@@ -4,8 +4,7 @@
 help:
 	@echo "Available commands:"
 	@echo "   make help                  : List all available Makefile commands"
-	@echo "   make setup                 : Start the dev environment with the default PHP (8.3)"
-	@echo "   make setup-php83           : Start the dev environment with PHP 8.3"
+	@echo "   make setup                 : Start the dev environment with the default PHP (8.4)"
 	@echo "   make setup-php84           : Start the dev environment with PHP 8.4"
 	@echo "   make setup-php85           : Start the dev environment with PHP 8.5"
 	@echo "   make shell                 : Get an interactive shell on the PHP container"
@@ -21,10 +20,7 @@ help:
 # work on a fresh clone where the gitignored docker-compose.yml does not exist yet.
 
 # Typing 'make setup' will start the dev environment with the default PHP version
-setup: setup-php83
-
-# Typing 'make setup-php83' will start the dev environment with PHP 8.3
-setup-php83: --prep-dockerfile-php83 stop-containers start-containers --remove-packages composer-install
+setup: setup-php84
 
 # Typing 'make setup-php84' will start the dev environment with PHP 8.4
 setup-php84: --prep-dockerfile-php84 stop-containers start-containers --remove-packages composer-install
@@ -64,10 +60,6 @@ kill-containers:
 # Install composer dependencies
 composer-install:
 	docker compose exec provision-provider-ssl composer install --no-interaction
-
-# Copy Dockerfile for PHP 8.3
---prep-dockerfile-php83: --prep-docker-compose-file --remove-dockerfile
-	cp "./.docker/Dockerfile.php83" "./.docker/Dockerfile"
 
 # Copy Dockerfile for PHP 8.4
 --prep-dockerfile-php84: --prep-docker-compose-file --remove-dockerfile

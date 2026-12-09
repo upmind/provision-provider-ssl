@@ -4,7 +4,7 @@ All notable changes to the package will be documented in this file.
 
 ## Unreleased
 
-- **Breaking:** Require PHP 8.3; support PHP 8.3, 8.4 and 8.5
+- **Breaking:** Require PHP 8.4; support PHP 8.4 and 8.5
 - **Breaking:** Require Laravel 13 (`illuminate/support` ^13.0)
 - **Breaking:** Require `upmind/provision-provider-base` ^5.0
 - Update dev dependencies to `phpstan/phpstan` ^2.0 and `phpunit/phpunit` ^12.0 || ^13.0
