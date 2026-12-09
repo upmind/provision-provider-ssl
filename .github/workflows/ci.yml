@@ -195,7 +195,8 @@ jobs:
           php "$snapshot" > "$RUNNER_TEMP/head.json"
 
           git worktree add --detach "$RUNNER_TEMP/baseline" "$BASELINE"
-          (cd "$RUNNER_TEMP/baseline" && composer install --no-ansi --no-interaction --no-progress --no-scripts --no-dev --prefer-dist)
+          # php+: a baseline dependency can have a PHP upper bound below this job's PHP version
+          (cd "$RUNNER_TEMP/baseline" && composer install --no-ansi --no-interaction --no-progress --no-scripts --no-dev --prefer-dist --ignore-platform-req=php+)
           (cd "$RUNNER_TEMP/baseline" && php "$GITHUB_WORKSPACE/$snapshot") > "$RUNNER_TEMP/baseline.json"
 
           mkdir -p "$RUNNER_TEMP/semver"
