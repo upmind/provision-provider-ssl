@@ -21,9 +21,12 @@ use Upmind\ProvisionProviders\SslCertificates\Data\EmptyResult;
 use Upmind\ProvisionProviders\SslCertificates\Sectigo\Data\Configuration;
 use Upmind\ProvisionProviders\SslCertificates\Sectigo\Helper\SectigoApi;
 use Upmind\ProvisionProviders\SslCertificates\Sectigo\Provider;
+use Upmind\ProvisionProviders\SslCertificates\Tests\DisablesAutoValidation;
 
 class ProviderCancelTest extends TestCase
 {
+    use DisablesAutoValidation;
+
     private const DAY = 86400;
 
     /**
@@ -53,10 +56,10 @@ class ProviderCancelTest extends TestCase
 
         // DataSet validation needs a booted Laravel app, so these tests disable it
         $this->provider = (new ReflectionClass(Provider::class))->newInstanceWithoutConstructor();
-        $this->setProperty('configuration', Configuration::create([
+        $this->setProperty('configuration', $this->unvalidated(Configuration::create([
             'login_name' => 'login',
             'login_password' => 'password',
-        ], false));
+        ])));
         $this->setProperty('api', $this->api);
     }
 
@@ -189,7 +192,7 @@ class ProviderCancelTest extends TestCase
 
     private function cancel(): EmptyResult
     {
-        return $this->provider->cancel(CancelParams::create(['order_id' => '1'], false));
+        return $this->provider->cancel($this->unvalidated(CancelParams::create(['order_id' => '1'])));
     }
 
     private function apiError(int $code): ProvisionFunctionError

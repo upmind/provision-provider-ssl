@@ -21,9 +21,12 @@ use Upmind\ProvisionProviders\SslCertificates\Actalis\Helper\ActalisApi;
 use Upmind\ProvisionProviders\SslCertificates\Actalis\Provider;
 use Upmind\ProvisionProviders\SslCertificates\Data\CertificateIdentifierParams;
 use Upmind\ProvisionProviders\SslCertificates\Data\CertificateInfoResult;
+use Upmind\ProvisionProviders\SslCertificates\Tests\DisablesAutoValidation;
 
 class ProviderCheckValidationTest extends TestCase
 {
+    use DisablesAutoValidation;
+
     /**
      * @var ActalisApi&Stub
      */
@@ -51,7 +54,7 @@ class ProviderCheckValidationTest extends TestCase
 
         // DataSet validation needs a booted Laravel app, so these tests disable it
         $this->provider = (new ReflectionClass(Provider::class))->newInstanceWithoutConstructor();
-        $this->setProperty('configuration', Configuration::create(['partner_name' => 'partner'], false));
+        $this->setProperty('configuration', $this->unvalidated(Configuration::create(['partner_name' => 'partner'])));
         $this->setProperty('api', $this->api);
     }
 
@@ -129,7 +132,7 @@ class ProviderCheckValidationTest extends TestCase
 
     private function params(): CertificateIdentifierParams
     {
-        return CertificateIdentifierParams::create(['order_id' => '1'], false);
+        return $this->unvalidated(CertificateIdentifierParams::create(['order_id' => '1']));
     }
 
     /**

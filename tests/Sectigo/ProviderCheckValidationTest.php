@@ -21,9 +21,12 @@ use Upmind\ProvisionProviders\SslCertificates\Data\CertificateInfoResult;
 use Upmind\ProvisionProviders\SslCertificates\Sectigo\Data\Configuration;
 use Upmind\ProvisionProviders\SslCertificates\Sectigo\Helper\SectigoApi;
 use Upmind\ProvisionProviders\SslCertificates\Sectigo\Provider;
+use Upmind\ProvisionProviders\SslCertificates\Tests\DisablesAutoValidation;
 
 class ProviderCheckValidationTest extends TestCase
 {
+    use DisablesAutoValidation;
+
     /**
      * @var SectigoApi&Stub
      */
@@ -51,10 +54,10 @@ class ProviderCheckValidationTest extends TestCase
 
         // DataSet validation needs a booted Laravel app, so these tests disable it
         $this->provider = (new ReflectionClass(Provider::class))->newInstanceWithoutConstructor();
-        $this->setProperty('configuration', Configuration::create([
+        $this->setProperty('configuration', $this->unvalidated(Configuration::create([
             'login_name' => 'login',
             'login_password' => 'password',
-        ], false));
+        ])));
         $this->setProperty('api', $this->api);
     }
 
@@ -189,7 +192,7 @@ class ProviderCheckValidationTest extends TestCase
 
     private function params(): CertificateIdentifierParams
     {
-        return CertificateIdentifierParams::create(['order_id' => '1'], false);
+        return $this->unvalidated(CertificateIdentifierParams::create(['order_id' => '1']));
     }
 
     /**

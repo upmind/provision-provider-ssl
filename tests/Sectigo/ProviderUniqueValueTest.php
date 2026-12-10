@@ -25,9 +25,12 @@ use Upmind\ProvisionProviders\SslCertificates\Sectigo\Data\Configuration;
 use Upmind\ProvisionProviders\SslCertificates\Sectigo\Helper\SectigoApi;
 use Upmind\ProvisionProviders\SslCertificates\Sectigo\Helper\SectigoDcv;
 use Upmind\ProvisionProviders\SslCertificates\Sectigo\Provider;
+use Upmind\ProvisionProviders\SslCertificates\Tests\DisablesAutoValidation;
 
 class ProviderUniqueValueTest extends TestCase
 {
+    use DisablesAutoValidation;
+
     private const HASH_DOMAIN = 'sectigo.com';
 
     private static string $csr;
@@ -62,11 +65,11 @@ class ProviderUniqueValueTest extends TestCase
 
         // DataSet validation needs a booted Laravel app, so these tests disable it
         $this->provider = (new ReflectionClass(Provider::class))->newInstanceWithoutConstructor();
-        $this->setProperty('configuration', Configuration::create([
+        $this->setProperty('configuration', $this->unvalidated(Configuration::create([
             'login_name' => 'login',
             'login_password' => 'password',
             'dcv_hash_domain' => self::HASH_DOMAIN,
-        ], false));
+        ])));
         $this->setProperty('api', $this->api);
     }
 
@@ -109,10 +112,10 @@ class ProviderUniqueValueTest extends TestCase
 
     public function testHashDomainDefaultsToSectigo(): void
     {
-        $this->setProperty('configuration', Configuration::create([
+        $this->setProperty('configuration', $this->unvalidated(Configuration::create([
             'login_name' => 'login',
             'login_password' => 'password',
-        ], false));
+        ])));
         $this->api->method('applyOrder')->willReturn(['errorCode' => '0', 'orderNumber' => '1']);
 
         $result = $this->orderResult($this->provider->create($this->createParams(DcvMethod::FILE)));
@@ -166,11 +169,12 @@ class ProviderUniqueValueTest extends TestCase
                 return ['errorCode' => '0', 'certificateID' => '99'];
             });
 
-        $result = $this->orderResult($this->provider->restartValidation(RestartValidationParams::create([
+        $params = $this->unvalidated(RestartValidationParams::create([
             'order_id' => '1',
             'dcv_method' => DcvMethod::FILE,
             'csr' => self::$csr,
-        ], false)));
+        ]));
+        $result = $this->orderResult($this->provider->restartValidation($params));
 
         $file = SectigoDcv::fileData(self::$csr, self::HASH_DOMAIN, $sent);
         $this->assertSame(DcvMethod::FILE, $result->dcv_method);
@@ -187,9 +191,10 @@ class ProviderUniqueValueTest extends TestCase
         $api->expects($this->never())->method('replaceSsl');
         $api->expects($this->once())->method('updateDcv')->with('1', 'CNAME_CSR_HASH');
 
-        $result = $this->orderResult($this->provider->restartValidation(RestartValidationParams::create([
+        $params = $this->unvalidated(RestartValidationParams::create([
             'order_id' => '1',
-        ], false)));
+        ]));
+        $result = $this->orderResult($this->provider->restartValidation($params));
 
         $this->assertSame(DcvMethod::DNS, $result->dcv_method);
         $this->assertNull($result->dcv_dns_record_value);
@@ -207,10 +212,10 @@ class ProviderUniqueValueTest extends TestCase
         $this->expectException(ProvisionFunctionError::class);
         $this->expectExceptionMessage('Provide the order\'s CSR');
 
-        $this->provider->restartValidation(RestartValidationParams::create([
+        $this->provider->restartValidation($this->unvalidated(RestartValidationParams::create([
             'order_id' => '1',
             'dcv_method' => DcvMethod::FILE,
-        ], false));
+        ])));
     }
 
     private function assertDnsInstructions(CertificateOrderResult $result, string $uniqueValue): void
@@ -240,7 +245,7 @@ class ProviderUniqueValueTest extends TestCase
 
     private function createParams(string $dcvMethod, ?string $csr = 'given'): CreateParams
     {
-        return CreateParams::create([
+        return $this->unvalidated(CreateParams::create([
             'product_code' => '287',
             'certificate_type' => 'dv',
             'validity_days' => 365,
@@ -249,16 +254,16 @@ class ProviderUniqueValueTest extends TestCase
             'dcv_method' => $dcvMethod,
             'customer_email' => 'customer@example.com',
             'customer_name' => 'Example Customer',
-        ], false);
+        ]));
     }
 
     private function reissueParams(): ReissueParams
     {
-        return ReissueParams::create([
+        return $this->unvalidated(ReissueParams::create([
             'order_id' => '1',
             'csr' => self::$csr,
             'customer_email' => 'customer@example.com',
-        ], false);
+        ]));
     }
 
     private function orderResult(CertificateOrderResult $result): CertificateOrderResult

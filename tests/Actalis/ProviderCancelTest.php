@@ -21,9 +21,12 @@ use Upmind\ProvisionProviders\SslCertificates\Actalis\Helper\ActalisApi;
 use Upmind\ProvisionProviders\SslCertificates\Actalis\Provider;
 use Upmind\ProvisionProviders\SslCertificates\Data\CancelParams;
 use Upmind\ProvisionProviders\SslCertificates\Data\EmptyResult;
+use Upmind\ProvisionProviders\SslCertificates\Tests\DisablesAutoValidation;
 
 class ProviderCancelTest extends TestCase
 {
+    use DisablesAutoValidation;
+
     /**
      * @var ActalisApi&Stub
      */
@@ -51,7 +54,7 @@ class ProviderCancelTest extends TestCase
 
         // DataSet validation needs a booted Laravel app, so these tests disable it
         $this->provider = (new ReflectionClass(Provider::class))->newInstanceWithoutConstructor();
-        $this->setProperty('configuration', Configuration::create(['partner_name' => 'partner'], false));
+        $this->setProperty('configuration', $this->unvalidated(Configuration::create(['partner_name' => 'partner'])));
         $this->setProperty('api', $this->api);
     }
 
@@ -186,10 +189,10 @@ class ProviderCancelTest extends TestCase
 
     private function cancel(?string $certificateId = null): EmptyResult
     {
-        return $this->provider->cancel(CancelParams::create([
+        return $this->provider->cancel($this->unvalidated(CancelParams::create([
             'order_id' => '1',
             'certificate_id' => $certificateId,
-        ], false));
+        ])));
     }
 
     private function expectCancelError(int $code, ?string $certificateId = null): void

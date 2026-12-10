@@ -16,9 +16,12 @@ use ReflectionProperty;
 use Upmind\ProvisionBase\Exception\ProvisionFunctionError;
 use Upmind\ProvisionProviders\SslCertificates\Actalis\Data\Configuration;
 use Upmind\ProvisionProviders\SslCertificates\Actalis\Helper\ActalisApi;
+use Upmind\ProvisionProviders\SslCertificates\Tests\DisablesAutoValidation;
 
 class ApiCredentialsTest extends TestCase
 {
+    use DisablesAutoValidation;
+
     public static function setUpBeforeClass(): void
     {
         // DataSets parse their rules through the Validator facade; without a booted app, bind one
@@ -109,13 +112,13 @@ class ApiCredentialsTest extends TestCase
 
     private function api(string $certificate, string $key, ?string $passphrase = null): ActalisApi
     {
-        return new ActalisApi(Configuration::create([
+        return new ActalisApi($this->unvalidated(Configuration::create([
             'client_certificate' => $certificate,
             'client_private_key' => $key,
             'client_private_key_passphrase' => $passphrase,
             'partner_name' => 'partner',
             'sandbox' => true,
-        ], false), HandlerStack::create());
+        ])), HandlerStack::create());
     }
 
     /**

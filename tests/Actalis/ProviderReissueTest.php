@@ -24,9 +24,12 @@ use Upmind\ProvisionProviders\SslCertificates\Data\CertificateOrderResult;
 use Upmind\ProvisionProviders\SslCertificates\Data\ReissueParams;
 use Upmind\ProvisionProviders\SslCertificates\Data\RevokeParams;
 use Upmind\ProvisionProviders\SslCertificates\Helper\KeyPairHelper;
+use Upmind\ProvisionProviders\SslCertificates\Tests\DisablesAutoValidation;
 
 class ProviderReissueTest extends TestCase
 {
+    use DisablesAutoValidation;
+
     private const SUPERSEDED_CERTIFICATE_ID = '100';
     private const LIVE_CERTIFICATE_ID = '200';
 
@@ -62,7 +65,7 @@ class ProviderReissueTest extends TestCase
 
         // DataSet validation needs a booted Laravel app, so these tests disable it
         $this->provider = (new ReflectionClass(Provider::class))->newInstanceWithoutConstructor();
-        $this->setProperty('configuration', Configuration::create(['partner_name' => 'partner'], false));
+        $this->setProperty('configuration', $this->unvalidated(Configuration::create(['partner_name' => 'partner'])));
         $this->setProperty('api', $this->api);
     }
 
@@ -134,10 +137,10 @@ class ProviderReissueTest extends TestCase
             }))
             ->willReturn([]);
 
-        $this->provider->revoke(RevokeParams::create([
+        $this->provider->revoke($this->unvalidated(RevokeParams::create([
             'order_id' => '1',
             'certificate_id' => self::SUPERSEDED_CERTIFICATE_ID,
-        ], false));
+        ])));
     }
 
     /**
@@ -203,12 +206,12 @@ class ProviderReissueTest extends TestCase
 
     private function reissueParams(): ReissueParams
     {
-        return ReissueParams::create([
+        return $this->unvalidated(ReissueParams::create([
             'order_id' => '1',
             'certificate_id' => self::SUPERSEDED_CERTIFICATE_ID,
             'csr' => self::$csr,
             'customer_email' => 'customer@example.com',
-        ], false);
+        ]));
     }
 
     private function orderResult(CertificateOrderResult $result): CertificateOrderResult
