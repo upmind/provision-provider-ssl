@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: [ '7.4', '8.0', '8.1', '8.2', '8.3', '8.4' ]
+        php: [ '8.4', '8.5' ]
     steps:
       - name: "Checkout Code"
         uses: actions/checkout@v4
@@ -31,7 +31,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: "${{ matrix.php }}"
-          tools: composer, phpstan:1
+          tools: composer, phpstan:2
 
       - name: "Get composer cache directory"
         id: composer-cache
@@ -56,7 +56,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: [ '7.4', '8.0', '8.1', '8.2', '8.3', '8.4' ]
+        php: [ '8.4', '8.5' ]
     steps:
       - name: "Checkout Code"
         uses: actions/checkout@v4
@@ -182,7 +182,7 @@ jobs:
         if: steps.select.outputs.skip == 'false'
         uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.3"
+          php-version: "8.4"
           tools: composer
 
       - name: "Snapshot contracts"
@@ -195,7 +195,8 @@ jobs:
           php "$snapshot" > "$RUNNER_TEMP/head.json"
 
           git worktree add --detach "$RUNNER_TEMP/baseline" "$BASELINE"
-          (cd "$RUNNER_TEMP/baseline" && composer install --no-ansi --no-interaction --no-progress --no-scripts --no-dev --prefer-dist)
+          # php+: a baseline dependency can have a PHP upper bound below this job's PHP version
+          (cd "$RUNNER_TEMP/baseline" && composer install --no-ansi --no-interaction --no-progress --no-scripts --no-dev --prefer-dist --ignore-platform-req=php+)
           (cd "$RUNNER_TEMP/baseline" && php "$GITHUB_WORKSPACE/$snapshot") > "$RUNNER_TEMP/baseline.json"
 
           mkdir -p "$RUNNER_TEMP/semver"

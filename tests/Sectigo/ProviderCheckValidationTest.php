@@ -9,7 +9,9 @@ use Illuminate\Support\Facades\Facade;
 use Illuminate\Translation\ArrayLoader;
 use Illuminate\Translation\Translator;
 use Illuminate\Validation\Factory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionProperty;
@@ -19,11 +21,14 @@ use Upmind\ProvisionProviders\SslCertificates\Data\CertificateInfoResult;
 use Upmind\ProvisionProviders\SslCertificates\Sectigo\Data\Configuration;
 use Upmind\ProvisionProviders\SslCertificates\Sectigo\Helper\SectigoApi;
 use Upmind\ProvisionProviders\SslCertificates\Sectigo\Provider;
+use Upmind\ProvisionProviders\SslCertificates\Tests\DisablesAutoValidation;
 
 class ProviderCheckValidationTest extends TestCase
 {
+    use DisablesAutoValidation;
+
     /**
-     * @var SectigoApi&MockObject
+     * @var SectigoApi&Stub
      */
     private $api;
 
@@ -45,21 +50,23 @@ class ProviderCheckValidationTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->api = $this->createMock(SectigoApi::class);
+        $this->api = $this->createStub(SectigoApi::class);
 
         // DataSet validation needs a booted Laravel app, so these tests disable it
         $this->provider = (new ReflectionClass(Provider::class))->newInstanceWithoutConstructor();
-        $this->setProperty('configuration', Configuration::create([
+        $this->setProperty('configuration', $this->unvalidated(Configuration::create([
             'login_name' => 'login',
             'login_password' => 'password',
-        ], false));
+        ])));
         $this->setProperty('api', $this->api);
     }
 
     public function testAsksSectigoToCheckAPendingOrder(): void
     {
+        $api = $this->mockApi();
+
         $this->stubOrder(['errorCode' => '0', 'dcvStatus' => '0', 'fqdn' => 'example.com']);
-        $this->api->expects($this->once())->method('resendDcvEmail')->with('1')->willReturn(['errorCode' => '0']);
+        $api->expects($this->once())->method('resendDcvEmail')->with('1')->willReturn(['errorCode' => '0']);
 
         $result = $this->provider->checkValidation($this->params());
         $result->autoValidation(false);
@@ -70,14 +77,15 @@ class ProviderCheckValidationTest extends TestCase
     }
 
     /**
-     * @dataProvider completeProvider
-     *
      * @param mixed[] $collect
      */
+    #[DataProvider('completeProvider')]
     public function testAlreadyCompleteSucceedsWithTheCurrentStatus(array $collect, string $status): void
     {
+        $api = $this->mockApi();
+
         $this->stubOrder($collect, 'Validated');
-        $this->api->expects($this->never())->method('resendDcvEmail');
+        $api->expects($this->never())->method('resendDcvEmail');
 
         $result = $this->provider->checkValidation($this->params());
         $result->autoValidation(false);
@@ -90,7 +98,7 @@ class ProviderCheckValidationTest extends TestCase
     /**
      * @return mixed[]
      */
-    public function completeProvider(): array
+    public static function completeProvider(): array
     {
         return [
             'validated' => [['errorCode' => '0', 'dcvStatus' => '1'], CertificateInfoResult::STATUS_PROCESSING],
@@ -99,14 +107,15 @@ class ProviderCheckValidationTest extends TestCase
     }
 
     /**
-     * @dataProvider endedProvider
-     *
      * @param mixed[] $collect
      */
+    #[DataProvider('endedProvider')]
     public function testEndedOrderSucceedsWithTheCurrentStatus(array $collect, string $status, string $message): void
     {
+        $api = $this->mockApi();
+
         $this->stubOrder($collect, 'Validated');
-        $this->api->expects($this->never())->method('resendDcvEmail');
+        $api->expects($this->never())->method('resendDcvEmail');
 
         $result = $this->provider->checkValidation($this->params());
         $result->autoValidation(false);
@@ -118,7 +127,7 @@ class ProviderCheckValidationTest extends TestCase
     /**
      * @return mixed[]
      */
-    public function endedProvider(): array
+    public static function endedProvider(): array
     {
         return [
             'cancelled or rejected' => [
@@ -183,7 +192,21 @@ class ProviderCheckValidationTest extends TestCase
 
     private function params(): CertificateIdentifierParams
     {
-        return CertificateIdentifierParams::create(['order_id' => '1'], false);
+        return $this->unvalidated(CertificateIdentifierParams::create(['order_id' => '1']));
+    }
+
+    /**
+     * Replace the stub API with a mock, for tests that set expectations.
+     *
+     * @return SectigoApi&MockObject
+     */
+    private function mockApi(): MockObject
+    {
+        $api = $this->createMock(SectigoApi::class);
+        $this->api = $api;
+        $this->setProperty('api', $api);
+
+        return $api;
     }
 
     /**
@@ -192,7 +215,6 @@ class ProviderCheckValidationTest extends TestCase
     private function setProperty(string $name, $value): void
     {
         $property = new ReflectionProperty(Provider::class, $name);
-        $property->setAccessible(true);
         $property->setValue($this->provider, $value);
     }
 }

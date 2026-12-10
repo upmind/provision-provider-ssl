@@ -9,7 +9,9 @@ use Illuminate\Support\Facades\Facade;
 use Illuminate\Translation\ArrayLoader;
 use Illuminate\Translation\Translator;
 use Illuminate\Validation\Factory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionProperty;
@@ -19,11 +21,14 @@ use Upmind\ProvisionProviders\SslCertificates\Actalis\Helper\ActalisApi;
 use Upmind\ProvisionProviders\SslCertificates\Actalis\Provider;
 use Upmind\ProvisionProviders\SslCertificates\Data\CertificateIdentifierParams;
 use Upmind\ProvisionProviders\SslCertificates\Data\CertificateInfoResult;
+use Upmind\ProvisionProviders\SslCertificates\Tests\DisablesAutoValidation;
 
 class ProviderCheckValidationTest extends TestCase
 {
+    use DisablesAutoValidation;
+
     /**
-     * @var ActalisApi&MockObject
+     * @var ActalisApi&Stub
      */
     private $api;
 
@@ -45,18 +50,20 @@ class ProviderCheckValidationTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->api = $this->createMock(ActalisApi::class);
+        $this->api = $this->createStub(ActalisApi::class);
 
         // DataSet validation needs a booted Laravel app, so these tests disable it
         $this->provider = (new ReflectionClass(Provider::class))->newInstanceWithoutConstructor();
-        $this->setProperty('configuration', Configuration::create(['partner_name' => 'partner'], false));
+        $this->setProperty('configuration', $this->unvalidated(Configuration::create(['partner_name' => 'partner'])));
         $this->setProperty('api', $this->api);
     }
 
     public function testReportsThePendingStatusWithoutChangingDcv(): void
     {
+        $api = $this->mockApi();
+
         $this->stubRequest(ActalisApi::REQUEST_STATUS_DCV);
-        $this->api->expects($this->never())->method('changeDcv');
+        $api->expects($this->never())->method('changeDcv');
 
         $result = $this->provider->checkValidation($this->params());
         $result->autoValidation(false);
@@ -66,9 +73,7 @@ class ProviderCheckValidationTest extends TestCase
         $this->assertSame(CertificateInfoResult::DCV_STATUS_PENDING, $result->dcv_status);
     }
 
-    /**
-     * @dataProvider completeProvider
-     */
+    #[DataProvider('completeProvider')]
     public function testAlreadyCompleteSucceedsWithTheCurrentStatus(string $requestStatus, string $status): void
     {
         $this->stubRequest($requestStatus);
@@ -84,7 +89,7 @@ class ProviderCheckValidationTest extends TestCase
     /**
      * @return string[][]
      */
-    public function completeProvider(): array
+    public static function completeProvider(): array
     {
         return [
             'vetting' => [ActalisApi::REQUEST_STATUS_TBV, CertificateInfoResult::STATUS_PROCESSING],
@@ -127,7 +132,21 @@ class ProviderCheckValidationTest extends TestCase
 
     private function params(): CertificateIdentifierParams
     {
-        return CertificateIdentifierParams::create(['order_id' => '1'], false);
+        return $this->unvalidated(CertificateIdentifierParams::create(['order_id' => '1']));
+    }
+
+    /**
+     * Replace the stub API with a mock, for tests that set expectations.
+     *
+     * @return ActalisApi&MockObject
+     */
+    private function mockApi(): MockObject
+    {
+        $api = $this->createMock(ActalisApi::class);
+        $this->api = $api;
+        $this->setProperty('api', $api);
+
+        return $api;
     }
 
     /**
@@ -136,7 +155,6 @@ class ProviderCheckValidationTest extends TestCase
     private function setProperty(string $name, $value): void
     {
         $property = new ReflectionProperty(Provider::class, $name);
-        $property->setAccessible(true);
         $property->setValue($this->provider, $value);
     }
 }
